@@ -40,9 +40,9 @@ RUN composer install \
 
 
 # ---------------------------------------------------------------------------
-# 3. Runtime image: Apache + PHP 8.2
+# 3. Runtime image: Apache + PHP 8.3
 # ---------------------------------------------------------------------------
-FROM php:8.2-apache AS runtime
+FROM php:8.3-apache AS runtime
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \

@@ -49,7 +49,7 @@ This app is a CodeIgniter 4/PHP application, so Render must run it as a
 
 The repository includes:
 
-- `Dockerfile` — PHP 8.2 + Apache, required extensions, Composer dependencies,
+- `Dockerfile` — PHP 8.3 + Apache, required extensions, Composer dependencies,
   Tailwind build, and `public/` as the document root.
 - `docker/entrypoint.sh` — listens on Render's `PORT` and optionally runs
   migrations before Apache starts.
@@ -163,17 +163,14 @@ Problems with it can be raised on our forum, or as issues in the main repository
 
 ## Server Requirements
 
-PHP version 8.2 or higher is required, with the following extensions installed:
+PHP version 8.3 or higher is required, with the following extensions installed:
 
 - [intl](http://php.net/manual/en/intl.requirements.php)
 - [mbstring](http://php.net/manual/en/mbstring.installation.php)
 
 > [!WARNING]
-> - The end of life date for PHP 7.4 was November 28, 2022.
-> - The end of life date for PHP 8.0 was November 26, 2023.
-> - The end of life date for PHP 8.1 was December 31, 2025.
-> - If you are still using below PHP 8.2, you should upgrade immediately.
-> - The end of life date for PHP 8.2 will be December 31, 2026.
+> - The locked dependencies require PHP 8.3+ (for example `laminas/laminas-escaper`).
+> - The Docker deployment uses PHP 8.3.
 
 Additionally, make sure that the following extensions are enabled in your PHP:
 
