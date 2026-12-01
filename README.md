@@ -109,6 +109,22 @@ docker run --rm -p 10000:10000 \
 
 Then open `http://localhost:10000/login`.
 
+For a local HTTP test, set `CI_ENVIRONMENT=development` (or `cookie_secure=false`)
+in the env file. Production cookies are `Secure`, so login will not persist over
+plain `http://` when `CI_ENVIRONMENT=production`.
+
+### Create the first admin
+
+Set `SEED_ADMIN_PASSWORD` (and optionally `SEED_USER_PASSWORD`) and run the seed
+once from a Render Shell (or any environment with the same database settings):
+
+```bash
+php spark db:seed UserSeed
+```
+
+The seed deliberately does not create users with weak default passwords in
+production.
+
 ### Security notes
 
 - `.env` is gitignored and excluded from the Docker image. Never commit it; if
