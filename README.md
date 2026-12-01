@@ -133,7 +133,7 @@ production.
 - Public registration is disabled in production by default. Admins can create
   users from `/users`; set `auth.allowRegistration=true` only if you need open
   sign-up.
-- Login attempts are rate-limited by email + IP.
+- Login attempts are rate-limited by email + IP, and all read/write requests are globally rate-limited per IP (configurable via `rateLimit_*` env vars).
 - Security headers are enabled, production cookies are `Secure`, CSRF
   protection is on, and image uploads accept only JPEG/PNG/GIF/WEBP files that
   validate as real images.
