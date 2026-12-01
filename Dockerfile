@@ -26,12 +26,17 @@ FROM composer:2 AS vendor
 WORKDIR /app
 
 COPY composer.json composer.lock ./
+# Runtime extensions are installed in the final image; ignore extension checks
+# in this build-only stage to avoid coupling it to composer image PHP extensions.
 RUN composer install \
     --no-dev \
     --no-interaction \
     --prefer-dist \
     --optimize-autoloader \
-    --no-scripts
+    --no-scripts \
+    --ignore-platform-req=ext-ctype \
+    --ignore-platform-req=ext-intl \
+    --ignore-platform-req=ext-mbstring
 
 
 # ---------------------------------------------------------------------------
