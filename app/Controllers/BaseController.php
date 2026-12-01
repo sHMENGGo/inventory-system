@@ -78,4 +78,54 @@ abstract class BaseController extends Controller
 
         return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
     }
+
+    /**
+     * Read a cached value, or compute and store it for a short time.
+     *
+     * @template T
+     * @param callable(): T $compute
+     * @return T
+     */
+    protected function rememberCache(string $key, int $ttl, callable $compute): mixed
+    {
+        $cached = cache($key);
+
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        $value = $compute();
+        cache()->save($key, $value, $ttl);
+
+        return $value;
+    }
+
+    /**
+     * A version number included in cache keys. Bumping it invalidates all
+     * keys that were built with the previous version.
+     */
+    protected function cacheVersion(string $group): int
+    {
+        $version = cache('cachever.' . $group);
+
+        return is_numeric($version) ? (int) $version : 1;
+    }
+
+    protected function bumpCacheVersion(string $group): void
+    {
+        cache()->save('cachever.' . $group, $this->cacheVersion($group) + 1, 0);
+    }
+
+    protected function invalidateItemCaches(): void
+    {
+        $this->bumpCacheVersion('items');
+        $this->bumpCacheVersion('requests');
+        $this->bumpCacheVersion('home');
+    }
+
+    protected function invalidateRequestCaches(): void
+    {
+        $this->bumpCacheVersion('requests');
+        $this->bumpCacheVersion('home');
+    }
 }

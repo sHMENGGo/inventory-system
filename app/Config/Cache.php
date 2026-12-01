@@ -114,7 +114,9 @@ class Cache extends BaseConfig
      * the Redis or Predis drivers.
      *
      * @var array{
+     *     scheme?: string,
      *     host?: string,
+     *     username?: string|null,
      *     password?: string|null,
      *     port?: int,
      *     timeout?: int,
@@ -124,7 +126,9 @@ class Cache extends BaseConfig
      * }
      */
     public array $redis = [
+        'scheme'     => 'tcp',
         'host'       => '127.0.0.1',
+        'username'   => null,
         'password'   => null,
         'port'       => 6379,
         'timeout'    => 0,

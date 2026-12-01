@@ -13,7 +13,7 @@ class ItemModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['name', 'stock', 'description'];
+    protected $allowedFields    = ['name', 'stock', 'description', 'image_url', 'image_public_id'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;

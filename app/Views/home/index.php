@@ -17,7 +17,7 @@
         </div>
 
         <div class="flex flex-wrap gap-2">
-            <a class="inline-flex items-center justify-center rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-slate-900"
+            <a class="inline-flex items-center justify-center rounded-xl bg-white dark:bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 shadow-sm transition hover:bg-slate-100 dark:hover:bg-slate-800 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-slate-900"
                 href="<?= site_url('requests/new') ?>">New request</a>
             <a class="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
                 href="<?= site_url('items') ?>">Browse items</a>
@@ -32,11 +32,11 @@ $statsGrid = auth_is_admin()
 ?>
 
 <div class="mt-6 grid gap-4 <?= $statsGrid ?>">
-    <div class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+    <div class="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
         <div class="flex items-start justify-between gap-3">
             <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Items</div>
-                <div class="mt-2 text-3xl font-bold tracking-tight text-slate-900"><?= esc($stats['items']) ?></div>
+                <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500">Items</div>
+                <div class="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100"><?= esc($stats['items']) ?></div>
             </div>
             <span class="flex size-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-100">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-5">
@@ -44,14 +44,14 @@ $statsGrid = auth_is_admin()
                 </svg>
             </span>
         </div>
-        <p class="mt-3 text-xs text-slate-500">In the catalogue</p>
+        <p class="mt-3 text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500">In the catalogue</p>
     </div>
 
-    <div class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+    <div class="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
         <div class="flex items-start justify-between gap-3">
             <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Requests</div>
-                <div class="mt-2 text-3xl font-bold tracking-tight text-slate-900"><?= esc($stats['requests']) ?></div>
+                <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500">Requests</div>
+                <div class="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100"><?= esc($stats['requests']) ?></div>
             </div>
             <span class="flex size-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-100">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-5">
@@ -59,14 +59,14 @@ $statsGrid = auth_is_admin()
                 </svg>
             </span>
         </div>
-        <p class="mt-3 text-xs text-slate-500"><?= auth_is_admin() ? 'Across all users' : 'Created by you' ?></p>
+        <p class="mt-3 text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500"><?= auth_is_admin() ? 'Across all users' : 'Created by you' ?></p>
     </div>
 
-    <div class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+    <div class="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
         <div class="flex items-start justify-between gap-3">
             <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pending</div>
-                <div class="mt-2 text-3xl font-bold tracking-tight text-slate-900"><?= esc($stats['pending']) ?></div>
+                <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500">Pending</div>
+                <div class="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100"><?= esc($stats['pending']) ?></div>
             </div>
             <span class="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-100">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-5">
@@ -74,15 +74,15 @@ $statsGrid = auth_is_admin()
                 </svg>
             </span>
         </div>
-        <p class="mt-3 text-xs text-slate-500">Awaiting approval</p>
+        <p class="mt-3 text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500">Awaiting approval</p>
     </div>
 
     <?php if (isset($stats['users'])): ?>
-        <div class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+        <div class="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Users</div>
-                    <div class="mt-2 text-3xl font-bold tracking-tight text-slate-900"><?= esc($stats['users']) ?></div>
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500">Users</div>
+                    <div class="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100"><?= esc($stats['users']) ?></div>
                 </div>
                 <span class="flex size-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-100">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-5">
@@ -90,58 +90,79 @@ $statsGrid = auth_is_admin()
                     </svg>
                 </span>
             </div>
-            <p class="mt-3 text-xs text-slate-500">Registered accounts</p>
+            <p class="mt-3 text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500">Registered accounts</p>
         </div>
     <?php endif; ?>
 </div>
 
-<div class="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-    <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 px-5 py-4">
+<div class="mt-8 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
+    <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 dark:border-slate-700 px-5 py-4">
         <div>
-            <h2 class="text-lg font-semibold text-slate-900">Recent requests</h2>
-            <p class="text-xs text-slate-500">The latest activity across the workflow.</p>
+            <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Recent requests</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500">The latest activity across the workflow.</p>
         </div>
         <a class="ml-auto text-sm font-semibold text-teal-700 hover:text-teal-800" href="<?= site_url('requests') ?>">View all</a>
     </div>
 
     <?php if ($recent === []): ?>
         <div class="flex flex-col items-center gap-2 px-5 py-12 text-center">
-            <span class="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+            <span class="flex size-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-6">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2.25 4.5H6.75A2.25 2.25 0 0 1 4.5 18.75V5.25A2.25 2.25 0 0 1 6.75 3h6.879a2.25 2.25 0 0 1 1.59.659l3.122 3.122a2.25 2.25 0 0 1 .659 1.59v10.379a2.25 2.25 0 0 1-2.25 2.25Z"/>
                 </svg>
             </span>
-            <p class="text-sm font-medium text-slate-600">No requests yet</p>
-            <p class="text-xs text-slate-500">Create your first request to get started.</p>
+            <p class="text-sm font-medium text-slate-600 dark:text-slate-400 dark:text-slate-500">No requests yet</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500">Create your first request to get started.</p>
         </div>
     <?php else: ?>
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200">
-                <thead class="bg-slate-50/80">
+            <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
+                <thead class="bg-slate-50/80 dark:bg-slate-800/80">
                     <tr>
-                        <th class="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Item</th>
+                        <th class="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500">Item</th>
                         <?php if (auth_is_admin()): ?>
-                            <th class="hidden whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 sm:table-cell">Requested by</th>
+                            <th class="hidden whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500 sm:table-cell">Requested by</th>
                         <?php endif; ?>
-                        <th class="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Qty</th>
-                        <th class="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Status</th>
-                        <th class="hidden whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 md:table-cell">When</th>
+                        <th class="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500">Qty</th>
+                        <th class="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500">Status</th>
+                        <th class="hidden whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500 md:table-cell">When</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     <?php foreach ($recent as $request): ?>
-                        <tr class="transition hover:bg-slate-50">
-                            <td class="px-5 py-3.5 text-sm font-medium text-slate-900">
-                                <a class="text-teal-700 hover:text-teal-800" href="<?= site_url('requests/' . $request['id']) ?>">
-                                    <?= esc($request['item_name']) ?>
+                        <?php
+                        $lines   = $request['lines'];
+                        $count   = count($lines);
+                        $units   = array_sum(array_column($lines, 'quantity'));
+                        $summary = $count === 0
+                            ? 'No items'
+                            : ($count === 1
+                                ? (string) $lines[0]['item_name']
+                                : $lines[0]['item_name'] . ' +' . ($count - 1) . ' more');
+                        ?>
+                        <tr class="transition hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50">
+                            <td class="px-5 py-3.5 text-sm">
+                                <a class="flex items-center gap-3 text-teal-700 hover:text-teal-800" href="<?= site_url('requests/' . $request['id']) ?>">
+                                    <span class="flex flex-none -space-x-2">
+                                        <?php foreach (array_slice($lines, 0, 3) as $line): ?>
+                                            <img src="<?= esc(item_image_url($line)) ?>" alt="" loading="lazy"
+                                                class="size-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 object-cover">
+                                        <?php endforeach; ?>
+                                    </span>
+                                    <span class="min-w-0">
+                                        <span class="block truncate font-semibold"><?= esc($summary) ?></span>
+                                        <?php if ($count > 1): ?>
+                                            <span class="block text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500"><?= esc($count) ?> items</span>
+                                        <?php endif; ?>
+                                    </span>
                                 </a>
                             </td>
                             <?php if (auth_is_admin()): ?>
-                                <td class="hidden px-5 py-3.5 text-sm text-slate-700 sm:table-cell"><?= esc($request['user_name']) ?></td>
+                                <td class="hidden px-5 py-3.5 text-sm text-slate-700 dark:text-slate-300 sm:table-cell"><?= esc($request['user_name']) ?></td>
                             <?php endif; ?>
-                            <td class="px-5 py-3.5 text-sm text-slate-700"><?= esc($request['quantity']) ?></td>
+                            <td class="px-5 py-3.5 text-sm text-slate-700 dark:text-slate-300"><?= esc($units) ?></td>
                             <td class="px-5 py-3.5 text-sm"><?= status_badge($request['status']) ?></td>
-                            <td class="hidden px-5 py-3.5 text-sm text-slate-500 md:table-cell"><?= esc($request['created_at']) ?></td>
+                            <td class="hidden px-5 py-3.5 text-sm text-slate-500 dark:text-slate-400 dark:text-slate-500 md:table-cell"><?= esc($request['created_at']) ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

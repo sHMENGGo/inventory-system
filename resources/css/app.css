@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Tailwind v4 scans these files for class names. */
 @source "../../app/Views";
 @source "../../app/Helpers";
+
+@layer base {
+    button,
+    [role="button"],
+    a,
+    summary,
+    label[for],
+    input[type="submit"],
+    input[type="button"],
+    input[type="reset"],
+    select {
+        cursor: pointer;
+    }
+}

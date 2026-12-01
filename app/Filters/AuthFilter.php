@@ -14,7 +14,7 @@ class AuthFilter implements FilterInterface
     public function before(RequestInterface $request, $arguments = null)
     {
         if (! service('auth')->check()) {
-            return redirect()->to('/login')->with('error', 'Please log in to continue.');
+            return redirect()->to('/login');
         }
 
         return null;

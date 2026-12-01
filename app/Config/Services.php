@@ -30,4 +30,16 @@ class Services extends BaseService
 
         return new \App\Libraries\Auth();
     }
+
+    /**
+     * Cloudinary client for item photo uploads (shared per request).
+     */
+    public static function cloudinary(bool $getShared = true): \App\Libraries\Cloudinary
+    {
+        if ($getShared) {
+            return static::getSharedInstance('cloudinary');
+        }
+
+        return new \App\Libraries\Cloudinary();
+    }
 }

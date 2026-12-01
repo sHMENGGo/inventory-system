@@ -31,6 +31,9 @@ $routes->group('items', ['filter' => 'admin'], static function ($routes) {
     $routes->post('(:segment)/delete', 'ItemController::delete/$1');
 });
 
+// Item detail page — after the admin group so "items/new" keeps matching it.
+$routes->get('items/(:segment)', 'ItemController::show/$1', ['filter' => 'auth']);
+
 // ---------------------------------------------------------------------------
 // Users — administrators only
 // ---------------------------------------------------------------------------

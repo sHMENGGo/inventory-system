@@ -13,7 +13,7 @@ class RequestModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['quantity', 'status', 'user_id', 'item_id'];
+    protected $allowedFields    = ['status', 'user_id'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;

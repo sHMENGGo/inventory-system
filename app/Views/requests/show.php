@@ -8,19 +8,28 @@ $isOwner    = $request['user_id'] === auth_user()['id'];
 $isAdmin    = auth_is_admin();
 $canEdit    = $isOwner && $request['status'] === 'pending';
 $canDelete  = $request['status'] !== 'received' && ($isAdmin || ($isOwner && $request['status'] === 'pending'));
-$stockLow   = $isAdmin && $request['status'] === 'approved' && (int) $request['item_stock'] < (int) $request['quantity'];
+$lines      = $request['lines'];
+$totalUnits = array_sum(array_column($lines, 'quantity'));
+$shortages  = array_filter(
+    $lines,
+    static fn (array $line): bool => (int) $line['item_stock'] < (int) $line['quantity']
+);
+$stockLow   = $isAdmin && $request['status'] === 'approved' && $shortages !== [];
 $hasActions = ($isAdmin && in_array($request['status'], ['pending', 'approved'], true)) || $canEdit || $canDelete;
 $comments   = $comments ?? [];
+$title      = count($lines) === 1
+    ? (string) $lines[0]['item_name']
+    : count($lines) . ' items';
 ?>
 
 <div class="mx-auto w-full max-w-4xl">
     <div class="mb-5 flex flex-wrap items-center gap-3">
         <div>
             <p class="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Workflow</p>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Request details</h1>
+            <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">Request details</h1>
         </div>
 
-        <a class="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+        <a class="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 shadow-sm transition hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50"
             href="<?= site_url('requests') ?>">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-4">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
@@ -29,8 +38,8 @@ $comments   = $comments ?? [];
         </a>
     </div>
 
-    <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div class="border-b border-slate-200 bg-gradient-to-br from-slate-50 to-white px-6 py-5 sm:px-8">
+    <div class="overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
+        <div class="border-b border-slate-200 dark:border-slate-700 bg-gradient-to-br from-slate-50 to-white px-6 py-5 sm:px-8">
             <div class="flex flex-wrap items-center gap-3">
                 <span class="flex size-11 flex-none items-center justify-center rounded-2xl bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-100">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-5">
@@ -39,45 +48,73 @@ $comments   = $comments ?? [];
                 </span>
 
                 <div class="min-w-0">
-                    <h2 class="truncate text-xl font-bold tracking-tight text-slate-900 sm:text-2xl"><?= esc($request['item_name']) ?></h2>
-                    <p class="mt-0.5 text-xs text-slate-500">Request #<?= esc(strtoupper(substr($request['id'], 0, 8))) ?></p>
+                    <h2 class="truncate text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl"><?= esc($title) ?></h2>
+                    <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500">
+                        Request #<?= esc(strtoupper(substr($request['id'], 0, 8))) ?>
+                        &middot; <?= esc(count($lines)) ?> <?= count($lines) === 1 ? 'item' : 'items' ?>
+                        &middot; <?= esc($totalUnits) ?> <?= $totalUnits === 1 ? 'unit' : 'units' ?>
+                    </p>
                 </div>
 
                 <div class="ml-auto"><?= status_badge($request['status']) ?></div>
             </div>
         </div>
 
-        <dl class="grid grid-cols-2 gap-x-6 gap-y-5 border-b border-slate-200 px-6 py-6 sm:grid-cols-3 sm:px-8">
+        <dl class="grid grid-cols-2 gap-x-6 gap-y-5 border-b border-slate-200 dark:border-slate-700 px-6 py-6 sm:grid-cols-4 sm:px-8">
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Quantity</dt>
-                <dd class="mt-1 text-lg font-bold text-slate-900"><?= esc($request['quantity']) ?></dd>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500">Items</dt>
+                <dd class="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100"><?= esc(count($lines)) ?></dd>
             </div>
 
-            <div class="col-span-2 sm:col-span-1">
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Requested by</dt>
-                <dd class="mt-1 truncate text-sm font-semibold text-slate-900"><?= esc($request['user_name']) ?></dd>
+            <div>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500">Units</dt>
+                <dd class="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100"><?= esc($totalUnits) ?></dd>
+            </div>
+
+            <div class="col-span-2">
+                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500">Requested by</dt>
+                <dd class="mt-1 truncate text-sm font-semibold text-slate-900 dark:text-slate-100"><?= esc($request['user_name']) ?></dd>
                 <?php if (auth_is_admin()): ?>
-                    <dd class="truncate text-xs text-slate-500"><?= esc($request['user_email']) ?></dd>
+                    <dd class="truncate text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500"><?= esc($request['user_email']) ?></dd>
                 <?php endif; ?>
             </div>
 
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Current stock</dt>
-                <dd class="mt-1 text-lg font-bold <?= (int) $request['item_stock'] === 0 ? 'text-rose-700' : 'text-slate-900' ?>">
-                    <?= esc($request['item_stock']) ?>
-                </dd>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500">Submitted</dt>
+                <dd class="mt-1 text-sm text-slate-700 dark:text-slate-300"><?= esc($request['created_at']) ?></dd>
             </div>
 
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Submitted</dt>
-                <dd class="mt-1 text-sm text-slate-700"><?= esc($request['created_at']) ?></dd>
-            </div>
-
-            <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Last updated</dt>
-                <dd class="mt-1 text-sm text-slate-700"><?= esc($request['updated_at']) ?></dd>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500">Last updated</dt>
+                <dd class="mt-1 text-sm text-slate-700 dark:text-slate-300"><?= esc($request['updated_at']) ?></dd>
             </div>
         </dl>
+
+        <section class="border-b border-slate-200 dark:border-slate-700 px-6 py-6 sm:px-8">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:text-slate-500">Items in this request</h3>
+
+            <ul class="mt-3 space-y-3">
+                <?php foreach ($lines as $line): ?>
+                    <li class="flex items-center gap-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 p-3">
+                        <a href="<?= site_url('items/' . $line['item_id']) ?>" class="flex-none">
+                            <img src="<?= esc(item_image_url($line)) ?>" alt="" loading="lazy"
+                                class="size-14 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 object-cover">
+                        </a>
+
+                        <div class="min-w-0 flex-1">
+                            <a class="block truncate text-sm font-semibold text-slate-900 dark:text-slate-100 hover:text-teal-700"
+                                href="<?= site_url('items/' . $line['item_id']) ?>"><?= esc($line['item_name']) ?></a>
+                            <div class="mt-0.5 text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500"><?= esc($line['item_stock']) ?> in stock</div>
+                        </div>
+
+                        <div class="flex-none text-right">
+                            <div class="text-sm font-bold text-slate-900 dark:text-slate-100">&times; <?= esc($line['quantity']) ?></div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500">requested</div>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
 
         <?php if ($hasActions): ?>
         <div class="flex flex-col gap-3 px-6 py-5 sm:flex-row sm:items-center sm:px-8">
@@ -114,7 +151,7 @@ $comments   = $comments ?? [];
 
             <div class="flex flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center">
                 <?php if ($canEdit): ?>
-                    <a class="inline-flex w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 sm:w-auto"
+                    <a class="inline-flex w-full items-center justify-center rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 shadow-sm transition hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50 sm:w-auto"
                         href="<?= site_url('requests/' . $request['id'] . '/edit') ?>">Edit quantity</a>
                 <?php endif; ?>
 
@@ -123,7 +160,7 @@ $comments   = $comments ?? [];
                         'class'    => 'm-0 inline',
                         'onsubmit' => "return confirm('Delete this request?')",
                     ]) ?>
-                        <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 shadow-sm transition hover:bg-rose-50 sm:w-auto">
+                        <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl border border-rose-200 bg-white dark:bg-slate-900 px-4 py-2.5 text-sm font-semibold text-rose-700 shadow-sm transition hover:bg-rose-50 sm:w-auto">
                             Delete
                         </button>
                     <?= form_close() ?>
@@ -139,15 +176,19 @@ $comments   = $comments ?? [];
                 </svg>
                 <span>
                     Stock is too low to receive this request:
-                    <strong><?= esc($request['item_stock']) ?></strong> available,
-                    <strong><?= esc($request['quantity']) ?></strong> needed.
+                    <?php foreach ($shortages as $index => $line): ?>
+                        <?= $index > 0 ? '<br>' : '' ?>
+                        <strong><?= esc($line['item_name']) ?></strong> —
+                        <strong><?= esc($line['item_stock']) ?></strong> available,
+                        <strong><?= esc($line['quantity']) ?></strong> needed.
+                    <?php endforeach ?>
                 </span>
             </div>
         <?php endif; ?>
     </div>
 
-    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <h2 class="text-sm font-semibold text-slate-900">Request timeline</h2>
+    <section class="mt-6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
+        <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Request timeline</h2>
 
         <ol class="mt-4 space-y-4">
             <?php
@@ -160,7 +201,7 @@ $comments   = $comments ?? [];
 
             <?php foreach ($timeline as $step): ?>
                 <li class="flex gap-3">
-                    <span class="mt-1 flex size-6 flex-none items-center justify-center rounded-full <?= $step['done'] ? 'bg-teal-600 text-white' : 'border border-slate-300 bg-white text-slate-400' ?>">
+                    <span class="mt-1 flex size-6 flex-none items-center justify-center rounded-full <?= $step['done'] ? 'bg-teal-600 text-white' : 'border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500' ?>">
                         <?php if ($step['done']): ?>
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="size-3.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>
@@ -171,10 +212,10 @@ $comments   = $comments ?? [];
                     </span>
 
                     <div class="min-w-0">
-                        <div class="text-sm font-semibold <?= $step['done'] ? 'text-slate-900' : 'text-slate-500' ?>"><?= esc($step['label']) ?></div>
-                        <div class="text-xs text-slate-500"><?= esc($step['description']) ?></div>
+                        <div class="text-sm font-semibold <?= $step['done'] ? 'text-slate-900 dark:text-slate-100' : 'text-slate-500 dark:text-slate-400 dark:text-slate-500' ?>"><?= esc($step['label']) ?></div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500"><?= esc($step['description']) ?></div>
                         <?php if ($step['date'] !== null): ?>
-                            <div class="mt-0.5 text-xs text-slate-400"><?= esc($step['date']) ?></div>
+                            <div class="mt-0.5 text-xs text-slate-400 dark:text-slate-500"><?= esc($step['date']) ?></div>
                         <?php endif; ?>
                     </div>
                 </li>
@@ -182,49 +223,49 @@ $comments   = $comments ?? [];
         </ol>
     </section>
 
-    <section id="comments" class="mt-6 rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div class="flex items-center gap-2 border-b border-slate-200 px-5 py-4 sm:px-6">
+    <section id="comments" class="mt-6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
+        <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-700 px-5 py-4 sm:px-6">
             <div>
-                <h2 class="text-sm font-semibold text-slate-900">Comments</h2>
-                <p class="text-xs text-slate-500">Discuss this request with the team.</p>
+                <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Comments</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500">Discuss this request with the team.</p>
             </div>
-            <span class="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+            <span class="ml-auto rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-400 dark:text-slate-500">
                 <?= esc(count($comments)) ?>
             </span>
         </div>
 
         <div class="space-y-5 px-5 py-5 sm:px-6">
             <?php if ($comments === []): ?>
-                <p class="py-2 text-sm text-slate-500">No comments yet. Be the first to add one.</p>
+                <p class="py-2 text-sm text-slate-500 dark:text-slate-400 dark:text-slate-500">No comments yet. Be the first to add one.</p>
             <?php else: ?>
                 <?php foreach ($comments as $comment): ?>
                     <?php $commentIsAdmin = flag($comment['user_is_admin']); ?>
                     <div class="flex gap-3">
-                        <span class="flex size-9 flex-none items-center justify-center rounded-full <?= $commentIsAdmin ? 'bg-violet-100 text-violet-700' : 'bg-slate-100 text-slate-600' ?> text-xs font-bold">
+                        <span class="flex size-9 flex-none items-center justify-center rounded-full <?= $commentIsAdmin ? 'bg-violet-100 text-violet-700' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 dark:text-slate-500' ?> text-xs font-bold">
                             <?= esc(strtoupper(substr(trim($comment['user_name']), 0, 1))) ?>
                         </span>
 
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <span class="text-sm font-semibold text-slate-900"><?= esc($comment['user_name']) ?></span>
+                                <span class="text-sm font-semibold text-slate-900 dark:text-slate-100"><?= esc($comment['user_name']) ?></span>
                                 <?php if ($commentIsAdmin): ?>
                                     <span class="inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700 ring-1 ring-inset ring-violet-200">Admin</span>
                                 <?php endif; ?>
-                                <span class="text-xs text-slate-400"><?= esc($comment['created_at']) ?></span>
+                                <span class="text-xs text-slate-400 dark:text-slate-500"><?= esc($comment['created_at']) ?></span>
                             </div>
-                            <p class="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-700"><?= esc($comment['body']) ?></p>
+                            <p class="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-slate-300"><?= esc($comment['body']) ?></p>
                         </div>
                     </div>
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
 
-        <div class="border-t border-slate-200 bg-slate-50/60 px-5 py-4 sm:px-6">
+        <div class="border-t border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/60 px-5 py-4 sm:px-6">
             <?= form_open('requests/' . $request['id'] . '/comments') ?>
-                <label for="body" class="mb-1.5 block text-sm font-semibold text-slate-700">Add a comment</label>
+                <label for="body" class="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">Add a comment</label>
                 <textarea id="body" name="body" rows="3" required maxlength="2000"
                     placeholder="Write a note for this request..."
-                    class="block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-500/10"><?= esc(old('body', '')) ?></textarea>
+                    class="block w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 dark:text-slate-100 shadow-sm outline-none transition placeholder:text-slate-400 dark:placeholder:text-slate-500 dark:text-slate-500 focus:border-teal-600 focus:ring-4 focus:ring-teal-500/10"><?= esc(old('body', '')) ?></textarea>
                 <?= field_error('body') ?>
 
                 <div class="mt-3 flex justify-end">

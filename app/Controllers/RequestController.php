@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\ItemModel;
 use App\Models\RequestCommentModel;
+use App\Models\RequestItemModel;
 use App\Models\RequestModel;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -12,12 +13,14 @@ class RequestController extends BaseController
     private const STATUSES = ['pending', 'approved', 'received', 'rejected'];
 
     private RequestModel $requestModel;
+    private RequestItemModel $lineModel;
     private ItemModel $itemModel;
     private RequestCommentModel $commentModel;
 
     public function __construct()
     {
         $this->requestModel = new RequestModel();
+        $this->lineModel    = new RequestItemModel();
         $this->itemModel    = new ItemModel();
         $this->commentModel = new RequestCommentModel();
     }
@@ -30,21 +33,29 @@ class RequestController extends BaseController
             return redirect()->to('/requests')->with('error', 'Invalid status filter.');
         }
 
-        $builder = $this->requestModel
-            ->select('request.*, item.name AS item_name, user.name AS user_name')
-            ->join('item', 'item.id = request.item_id')
-            ->join('user', 'user.id = request.user_id');
+        $scope = $this->isAdmin() ? 'admin' : 'u.' . $this->currentUser()['id'];
+        $key   = 'requests.v' . $this->cacheVersion('requests') . '.index.' . md5($scope . '|' . $status);
 
-        if (! $this->isAdmin()) {
-            $builder->where('request.user_id', $this->currentUser()['id']);
-        }
+        $requests = $this->rememberCache($key, 120, function () use ($status): array {
+            $builder = $this->requestModel
+                ->select('request.*, user.name AS user_name')
+                ->join('user', 'user.id = request.user_id');
 
-        if ($status !== '') {
-            $builder->where('request.status', $status);
-        }
+            if (! $this->isAdmin()) {
+                $builder->where('request.user_id', $this->currentUser()['id']);
+            }
+
+            if ($status !== '') {
+                $builder->where('request.status', $status);
+            }
+
+            return $this->attachLines(
+                $builder->orderBy('request.created_at', 'DESC')->findAll()
+            );
+        });
 
         return view('requests/index', [
-            'requests' => $builder->orderBy('request.created_at', 'DESC')->findAll(),
+            'requests' => $requests,
             'status'   => $status,
             'statuses' => self::STATUSES,
         ]);
@@ -54,6 +65,7 @@ class RequestController extends BaseController
     {
         return view('requests/form', [
             'request' => null,
+            'lines'   => [],
             'items'   => $this->itemModel->orderBy('name', 'ASC')->findAll(),
             'action'  => site_url('requests'),
         ]);
@@ -61,62 +73,83 @@ class RequestController extends BaseController
 
     public function store(): ResponseInterface
     {
-        $itemId = (string) $this->request->getPost('item_id');
+        ['lines' => $lines, 'errors' => $errors] = $this->readRequestedLines();
 
-        if (! $this->isUuid($itemId)) {
-            return redirect()
-                ->back()
-                ->withInput()
-                ->with('error', 'Please choose a valid item.');
+        if ($errors !== []) {
+            return redirect()->back()->withInput()->with('errors', $errors);
         }
 
-        $rules = [
-            'item_id'  => 'required|is_not_unique[item.id]',
-            'quantity' => 'required|integer|greater_than[0]',
-        ];
+        $requestId = $this->uuid();
 
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
-        }
+        $db = db_connect();
+        $db->transStart();
 
         $inserted = $this->requestModel->insert([
-            'id'       => $this->uuid(),
-            'user_id'  => $this->currentUser()['id'],
-            'item_id'  => $itemId,
-            'quantity' => (int) $this->request->getPost('quantity'),
-            'status'   => 'pending',
+            'id'      => $requestId,
+            'user_id' => $this->currentUser()['id'],
+            'status'  => 'pending',
         ]);
 
-        if ($inserted === false) {
+        if ($inserted !== false) {
+            foreach ($lines as $itemId => $quantity) {
+                if ($this->lineModel->insert([
+                    'request_id' => $requestId,
+                    'item_id'    => $itemId,
+                    'quantity'   => $quantity,
+                ]) === false) {
+                    $inserted = false;
+                    break;
+                }
+            }
+        }
+
+        $db->transComplete();
+
+        if ($inserted === false || $db->transStatus() === false) {
             return redirect()->back()->withInput()->with('error', 'Could not create the request.');
         }
 
-        return redirect()->to('/requests')->with('message', 'Request submitted.');
+        $count = count($lines);
+        $this->invalidateRequestCaches();
+
+        return redirect()
+            ->to('/requests')
+            ->with('message', 'Request submitted for ' . $count . ' ' . ($count === 1 ? 'item' : 'items') . '.');
     }
 
     public function show($id = null): ResponseInterface|string
     {
-        $request = $this->findDetailed($id);
-
-        if ($request === null) {
+        if (! $this->isUuid($id)) {
             return redirect()->to('/requests')->with('error', 'Request not found.');
         }
 
-        if (! $this->canView($request)) {
+        $cacheKey = 'requests.v' . $this->cacheVersion('requests') . '.show.' . $id;
+        $cached   = $this->rememberCache($cacheKey, 120, function () use ($id): ?array {
+            $request = $this->findDetailed($id);
+
+            if ($request === null) {
+                return null;
+            }
+
+            $comments = $this->commentModel
+                ->select('request_comment.*, user.name AS user_name, user.is_admin AS user_is_admin')
+                ->join('user', 'user.id = request_comment.user_id')
+                ->where('request_comment.request_id', $request['id'])
+                ->orderBy('request_comment.created_at', 'ASC')
+                ->findAll();
+
+            return ['request' => $request, 'comments' => $comments];
+        });
+
+        if ($cached === null) {
+            return redirect()->to('/requests')->with('error', 'Request not found.');
+        }
+
+        if (! $this->canView($cached['request'])) {
             return redirect()->to('/requests')->with('error', 'You cannot view that request.');
         }
 
-        $comments = $this->commentModel
-            ->select('request_comment.*, user.name AS user_name, user.is_admin AS user_is_admin')
-            ->join('user', 'user.id = request_comment.user_id')
-            ->where('request_comment.request_id', $request['id'])
-            ->orderBy('request_comment.created_at', 'ASC')
-            ->findAll();
-
-        return view('requests/show', [
-            'request'  => $request,
-            'comments' => $comments,
-        ]);
+        return view('requests/show', $cached);
     }
 
     public function edit($id = null): ResponseInterface|string
@@ -128,7 +161,7 @@ class RequestController extends BaseController
         }
 
         if ($request['user_id'] !== $this->currentUser()['id']) {
-            return redirect()->to('/requests/' . $request['id'])->with('error', 'Only the requester can edit quantity.');
+            return redirect()->to('/requests/' . $request['id'])->with('error', 'Only the requester can edit quantities.');
         }
 
         if ($request['status'] !== 'pending') {
@@ -139,6 +172,7 @@ class RequestController extends BaseController
 
         return view('requests/form', [
             'request' => $request,
+            'lines'   => $request['lines'],
             'items'   => null,
             'action'  => site_url('requests/' . $request['id']),
         ]);
@@ -153,7 +187,7 @@ class RequestController extends BaseController
         }
 
         if ($request['user_id'] !== $this->currentUser()['id']) {
-            return redirect()->to('/requests/' . $request['id'])->with('error', 'Only the requester can edit quantity.');
+            return redirect()->to('/requests/' . $request['id'])->with('error', 'Only the requester can edit quantities.');
         }
 
         if ($request['status'] !== 'pending') {
@@ -162,19 +196,57 @@ class RequestController extends BaseController
                 ->with('error', 'Only pending requests can be edited.');
         }
 
-        $rules = [
-            'quantity' => 'required|integer|greater_than[0]',
-        ];
+        $lineIds = $this->request->getPost('line_id');
+        $quantities = $this->request->getPost('quantity');
 
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        if (! is_array($lineIds) || $lineIds === [] || ! is_array($quantities)) {
+            return redirect()
+                ->to('/requests/' . $request['id'] . '/edit')
+                ->with('error', 'Every item needs a quantity of at least 1.');
         }
 
-        if (! $this->requestModel->update($id, [
-            'quantity' => (int) $this->request->getPost('quantity'),
-        ])) {
-            return redirect()->back()->withInput()->with('error', 'Could not update the request.');
+        $errors = [];
+        $updates = [];
+
+        foreach ($lineIds as $index => $lineId) {
+            $lineId = (string) $lineId;
+            $quantity = (int) ($quantities[$index] ?? 0);
+
+            if (! $this->isUuid($lineId) || $quantity < 1) {
+                $errors['quantity'] = 'Every item needs a quantity of at least 1.';
+                continue;
+            }
+
+            if (! in_array($lineId, array_column($request['lines'], 'line_id'), true)) {
+                $errors['quantity'] = 'That item is not part of this request.';
+                continue;
+            }
+
+            $updates[$lineId] = $quantity;
         }
+
+        if ($errors !== []) {
+            return redirect()
+                ->to('/requests/' . $request['id'] . '/edit')
+                ->with('errors', $errors);
+        }
+
+        $db = db_connect();
+        $db->transStart();
+
+        foreach ($updates as $lineId => $quantity) {
+            $this->lineModel->update($lineId, ['quantity' => $quantity]);
+        }
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            return redirect()
+                ->to('/requests/' . $request['id'] . '/edit')
+                ->with('error', 'Could not update the request.');
+        }
+
+        $this->invalidateRequestCaches();
 
         return redirect()->to('/requests/' . $id)->with('message', 'Request updated.');
     }
@@ -207,6 +279,8 @@ class RequestController extends BaseController
             return redirect()->to('/requests')->with('error', 'Could not delete the request.');
         }
 
+        $this->invalidateRequestCaches();
+
         return redirect()->to('/requests')->with('message', 'Request deleted.');
     }
 
@@ -234,18 +308,31 @@ class RequestController extends BaseController
                 ->with('error', 'Request must be approved before it can be received.');
         }
 
-        if ((int) $request['item_stock'] < (int) $request['quantity']) {
+        if ($request['lines'] === []) {
             return redirect()
                 ->to('/requests/' . $request['id'])
-                ->with('error', 'Insufficient stock for this request.');
+                ->with('error', 'This request has no items.');
+        }
+
+        // Every line must still have enough stock before anything is deducted.
+        foreach ($request['lines'] as $line) {
+            if ((int) $line['item_stock'] < (int) $line['quantity']) {
+                return redirect()
+                    ->to('/requests/' . $request['id'])
+                    ->with('error', 'Insufficient stock for ' . $line['item_name']
+                        . ' (' . $line['item_stock'] . ' available, ' . $line['quantity'] . ' needed).');
+            }
         }
 
         $db = db_connect();
         $db->transStart();
 
-        $this->itemModel->update($request['item_id'], [
-            'stock' => (int) $request['item_stock'] - (int) $request['quantity'],
-        ]);
+        foreach ($request['lines'] as $line) {
+            $this->itemModel->update($line['item_id'], [
+                'stock' => (int) $line['item_stock'] - (int) $line['quantity'],
+            ]);
+        }
+
         $this->requestModel->update($id, ['status' => 'received']);
 
         $db->transComplete();
@@ -255,6 +342,8 @@ class RequestController extends BaseController
                 ->to('/requests/' . $id)
                 ->with('error', 'Could not receive the request.');
         }
+
+        $this->invalidateItemCaches();
 
         return redirect()->to('/requests/' . $id)->with('message', 'Request received and stock updated.');
     }
@@ -304,7 +393,95 @@ class RequestController extends BaseController
                 ->with('error', 'Could not add comment.');
         }
 
+        $this->invalidateRequestCaches();
+
         return redirect()->to('/requests/' . $request['id'] . '#comments')->with('message', 'Comment added.');
+    }
+
+    /**
+     * Read item_id[] + quantity[] from the create form, merge repeated picks
+     * and report anything wrong with them.
+     *
+     * @return array{lines: array<string, int>, errors: array<string, string>}
+     */
+    private function readRequestedLines(): array
+    {
+        $errors = [];
+        $itemIds = $this->request->getPost('item_id');
+        $quantities = $this->request->getPost('quantity');
+
+        if (! is_array($itemIds)) {
+            $itemIds = [];
+        }
+        if (! is_array($quantities)) {
+            $quantities = [];
+        }
+
+        $lines = [];
+
+        foreach ($itemIds as $index => $itemId) {
+            $itemId = trim((string) $itemId);
+
+            // Empty rows come from the picker before anything is chosen.
+            if ($itemId === '') {
+                continue;
+            }
+
+            if (! $this->isUuid($itemId)) {
+                $errors['item_id'] = 'One of the selected items is not valid.';
+
+                continue;
+            }
+
+            $quantity = (int) ($quantities[$index] ?? 0);
+
+            if ($quantity < 1) {
+                $errors['quantity'] = 'Every item needs a quantity of at least 1.';
+
+                continue;
+            }
+
+            // Asking twice for the same item becomes a single, larger line.
+            $lines[$itemId] = ($lines[$itemId] ?? 0) + $quantity;
+        }
+
+        if ($lines === [] && $errors === []) {
+            $errors['item_id'] = 'Choose at least one item to request.';
+        }
+
+        if ($errors === []) {
+            $found = $this->itemModel
+                ->select('id')
+                ->whereIn('id', array_keys($lines))
+                ->findAll();
+
+            if (count($found) !== count($lines)) {
+                $errors['item_id'] = 'One of the selected items no longer exists.';
+            }
+        }
+
+        return ['lines' => $lines, 'errors' => $errors];
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $requests
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function attachLines(array $requests): array
+    {
+        if ($requests === []) {
+            return [];
+        }
+
+        $lines = $this->lineModel->forRequests(array_column($requests, 'id'));
+
+        foreach ($requests as $index => $row) {
+            $row['lines'] = $lines[$row['id']] ?? [];
+            $requests[$index] = $row;
+        }
+
+        return $requests;
     }
 
     /**
@@ -316,12 +493,19 @@ class RequestController extends BaseController
             return null;
         }
 
-        return $this->requestModel
-            ->select('request.*, item.name AS item_name, item.stock AS item_stock, user.name AS user_name, user.email AS user_email')
-            ->join('item', 'item.id = request.item_id')
+        $request = $this->requestModel
+            ->select('request.*, user.name AS user_name, user.email AS user_email')
             ->join('user', 'user.id = request.user_id')
             ->where('request.id', $id)
             ->first();
+
+        if ($request === null) {
+            return null;
+        }
+
+        $request['lines'] = $this->lineModel->forRequests([$request['id']])[$request['id']] ?? [];
+
+        return $request;
     }
 
     /**
@@ -361,6 +545,8 @@ class RequestController extends BaseController
                 ->to('/requests/' . $request['id'])
                 ->with('error', 'Could not update the request status.');
         }
+
+        $this->invalidateRequestCaches();
 
         return redirect()->to('/requests/' . $request['id'])->with('message', $message);
     }
