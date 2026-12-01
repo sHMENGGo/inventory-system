@@ -43,7 +43,7 @@
                         class="size-20 flex-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 object-cover">
 
                     <div class="min-w-0 flex-1">
-                        <input type="file" id="image" name="image" accept="image/*"
+                        <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/gif,image/webp"
                             class="block w-full cursor-pointer text-sm text-slate-600 dark:text-slate-400 dark:text-slate-500 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-teal-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-teal-700 transition hover:file:bg-teal-100">
                         <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500">
                             Optional. JPG, PNG, WEBP or GIF up to <?= number_format(config('Cloudinary')->maxSizeKilobytes / 1024, 1) ?> MB.

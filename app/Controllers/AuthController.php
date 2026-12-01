@@ -26,8 +26,19 @@ class AuthController extends BaseController
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        $email    = (string) $this->request->getPost('email');
+        $email    = strtolower(trim((string) $this->request->getPost('email')));
         $password = (string) $this->request->getPost('password');
+        $policy   = config('Auth');
+        $throttle = service('throttler');
+        // Cache keys reject reserved characters such as ":", so hash the key.
+        $key      = 'login_' . md5($email . '|' . $this->request->getIPAddress());
+
+        if (! $throttle->check($key, $policy->loginMaxAttempts, $policy->loginWindowSeconds)) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('error', 'Too many login attempts. Please wait a few minutes and try again.');
+        }
 
         if (! service('auth')->attempt($email, $password)) {
             return redirect()
@@ -35,6 +46,9 @@ class AuthController extends BaseController
                 ->withInput()
                 ->with('error', 'Invalid email or password.');
         }
+
+        // A successful login should not leave the client throttled.
+        $throttle->remove($key);
 
         return redirect()
             ->to('/')
@@ -47,11 +61,19 @@ class AuthController extends BaseController
             return redirect()->to('/');
         }
 
+        if (! config('Auth')->allowRegistration) {
+            return redirect()->to('/login')->with('error', 'Registration is disabled. Ask an administrator for an account.');
+        }
+
         return view('auth/register');
     }
 
     public function register(): ResponseInterface
     {
+        if (! config('Auth')->allowRegistration) {
+            return redirect()->to('/login')->with('error', 'Registration is disabled. Ask an administrator for an account.');
+        }
+
         $rules = [
             'name'             => 'required|max_length[100]',
             'email'            => 'required|valid_email|max_length[100]|is_unique[user.email]',

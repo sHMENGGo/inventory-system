@@ -42,6 +42,89 @@ npm run css:watch    # rebuild while editing views (second terminal)
 Views use Tailwind utility classes directly. Tailwind scans `app/Views` and
 `app/Helpers` for class names.
 
+## Deploy to Render with Docker
+
+This app is a CodeIgniter 4/PHP application, so Render must run it as a
+**Docker Web Service** (Render does not provide a native PHP runtime).
+
+The repository includes:
+
+- `Dockerfile` — PHP 8.2 + Apache, required extensions, Composer dependencies,
+  Tailwind build, and `public/` as the document root.
+- `docker/entrypoint.sh` — listens on Render's `PORT` and optionally runs
+  migrations before Apache starts.
+- `render.yaml` — optional Render Blueprint for the service and env vars.
+- `.env.example` — production configuration template (no real secrets).
+
+### Render steps
+
+1. Push this repository to GitHub.
+2. In Render, create a **New Web Service** and connect the repository, or use
+   **New Blueprint** and point it at `render.yaml`.
+3. Choose the Docker runtime. Render uses the `Dockerfile` automatically.
+4. Set `app_baseURL` to the public Render URL (with a trailing slash), then fill
+   in the database, Redis, Cloudinary, and `encryption_key` values.
+5. Keep `RUN_MIGRATIONS=true` so `php spark migrate --all` runs before the web
+   server starts. On the first deploy this also creates the `ci_sessions` table
+   used for persistent sessions.
+6. Set the health check path to `/login`.
+
+If you deploy manually instead of using `render.yaml`, make sure these
+environment variables are present. CI4 accepts either dotted names
+(`database.default.hostname`) or Render-friendly underscores
+(`database_default_hostname`).
+
+| Variable | Purpose |
+| --- | --- |
+| `CI_ENVIRONMENT` | `production` |
+| `app_baseURL` | Exact public URL, e.g. `https://inventory-system.onrender.com/` |
+| `cookie_secure` | `true` |
+| `auth_allowRegistration` | `false` unless you want public sign-up |
+| `database_default_*` | PostgreSQL host, port, database, username, password |
+| `cache_redis_*` | Redis host, port, username, password |
+| `session_driver` | `CodeIgniter\Session\Handlers\Database\PostgreHandler` |
+| `session_savePath` | `ci_sessions` |
+| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Cloudinary credentials |
+| `encryption_key` | Strong random key; do not commit it |
+| `RUN_MIGRATIONS` | `true` to migrate on container start |
+
+### Local Docker check
+
+```bash
+docker build -t inventory-system .
+docker run --rm -p 10000:10000 \
+  --env-file .env.docker \
+  inventory-system
+```
+
+Use a Docker env file with `KEY=value` lines (no spaces around `=`). It must not
+contain real secrets if you commit it. To use the existing local CI4 `.env`
+instead, mount it read-only:
+
+```bash
+docker run --rm -p 10000:10000 \
+  -v "$(pwd)/.env:/var/www/html/.env:ro" \
+  inventory-system
+```
+
+Then open `http://localhost:10000/login`.
+
+### Security notes
+
+- `.env` is gitignored and excluded from the Docker image. Never commit it; if
+  credentials were ever exposed, rotate the database, Redis, and Cloudinary
+  secrets.
+- Public registration is disabled in production by default. Admins can create
+  users from `/users`; set `auth.allowRegistration=true` only if you need open
+  sign-up.
+- Login attempts are rate-limited by email + IP.
+- Security headers are enabled, production cookies are `Secure`, CSRF
+  protection is on, and image uploads accept only JPEG/PNG/GIF/WEBP files that
+  validate as real images.
+- The seed users no longer create weak production passwords. Set
+  `SEED_ADMIN_PASSWORD` (and optionally `SEED_USER_PASSWORD`) before running the
+  seed on a fresh production database.
+
 ## Important Change with index.php
 
 `index.php` is no longer in the root of the project! It has been moved inside the *public* folder,

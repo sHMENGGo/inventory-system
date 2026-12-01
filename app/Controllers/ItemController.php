@@ -9,6 +9,17 @@ use CodeIgniter\HTTP\ResponseInterface;
 
 class ItemController extends BaseController
 {
+    /**
+     * Only raster formats are accepted. SVG is deliberately excluded because
+     * it can carry active content.
+     */
+    private const ALLOWED_IMAGE_TYPES = [
+        IMAGETYPE_JPEG => 'image/jpeg',
+        IMAGETYPE_PNG  => 'image/png',
+        IMAGETYPE_GIF  => 'image/gif',
+        IMAGETYPE_WEBP => 'image/webp',
+    ];
+
     private ItemModel $itemModel;
 
     public function __construct()
@@ -287,8 +298,16 @@ class ItemController extends BaseController
             return 'The photo could not be uploaded. Check the server upload limits and try again.';
         }
 
-        if (! str_starts_with((string) $file->getMimeType(), 'image/')) {
-            return 'The photo must be an image file (JPG, PNG, WEBP or GIF).';
+        $mime = strtolower((string) $file->getMimeType());
+
+        if (! in_array($mime, self::ALLOWED_IMAGE_TYPES, true)) {
+            return 'The photo must be a JPG, PNG, GIF or WEBP image.';
+        }
+
+        $imageInfo = @getimagesize($file->getTempName());
+
+        if ($imageInfo === false || ! array_key_exists($imageInfo[2], self::ALLOWED_IMAGE_TYPES)) {
+            return 'The photo does not appear to be a valid image.';
         }
 
         $maxKilobytes = config('Cloudinary')->maxSizeKilobytes;

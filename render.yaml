@@ -1,0 +1,58 @@
+services:
+  - type: web
+    name: inventory-system
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      - key: CI_ENVIRONMENT
+        value: production
+      - key: app_baseURL
+        sync: false
+      - key: app_forceGlobalSecureRequests
+        value: "false"
+      - key: cookie_secure
+        value: "true"
+      - key: auth_allowRegistration
+        value: "false"
+      - key: database_default_DBDriver
+        value: Postgre
+      - key: database_default_hostname
+        sync: false
+      - key: database_default_port
+        value: "5432"
+      - key: database_default_database
+        sync: false
+      - key: database_default_username
+        sync: false
+      - key: database_default_password
+        sync: false
+      - key: cache_handler
+        value: predis
+      - key: cache_redis_scheme
+        value: tcp
+      - key: cache_redis_host
+        sync: false
+      - key: cache_redis_port
+        sync: false
+      - key: cache_redis_username
+        sync: false
+      - key: cache_redis_password
+        sync: false
+      - key: session_driver
+        value: 'CodeIgniter\Session\Handlers\Database\PostgreHandler'
+      - key: session_savePath
+        value: ci_sessions
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: encryption_key
+        sync: false
+      - key: RUN_MIGRATIONS
+        value: "true"

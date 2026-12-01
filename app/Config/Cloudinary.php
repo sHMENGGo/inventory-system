@@ -38,12 +38,14 @@ class Cloudinary extends BaseConfig
     {
         parent::__construct();
 
-        $this->cloudName        = (string) env('cloudinary.cloudName', $this->cloudName);
-        $this->apiKey           = (string) env('cloudinary.apiKey', $this->apiKey);
-        $this->apiSecret        = (string) env('cloudinary.apiSecret', $this->apiSecret);
-        $this->folder           = (string) env('cloudinary.folder', $this->folder);
-        $this->maxSizeKilobytes = (int) env('cloudinary.maxSizeKilobytes', $this->maxSizeKilobytes);
-        $this->caBundle         = (string) env('cloudinary.caBundle', $this->caBundle);
+        // Support both CI4-style keys (cloudinary.apiKey) and the upper-case
+        // names that are convenient to manage in Render/hosting dashboards.
+        $this->cloudName        = (string) env('CLOUDINARY_CLOUD_NAME', env('cloudinary.cloudName', $this->cloudName));
+        $this->apiKey           = (string) env('CLOUDINARY_API_KEY', env('cloudinary.apiKey', $this->apiKey));
+        $this->apiSecret        = (string) env('CLOUDINARY_API_SECRET', env('cloudinary.apiSecret', $this->apiSecret));
+        $this->folder           = (string) env('CLOUDINARY_FOLDER', env('cloudinary.folder', $this->folder));
+        $this->maxSizeKilobytes = (int) env('CLOUDINARY_MAX_SIZE_KB', env('cloudinary.maxSizeKilobytes', $this->maxSizeKilobytes));
+        $this->caBundle         = (string) env('CLOUDINARY_CA_BUNDLE', env('cloudinary.caBundle', $this->caBundle));
 
         if ($this->caBundle === '' && is_file(ROOTPATH . 'writable/cacert.pem')) {
             $this->caBundle = ROOTPATH . 'writable/cacert.pem';
